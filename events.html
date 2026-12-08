@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events | Smart Campus Event Management</title>
+  <!-- Bootstrap 5 is saved in the project, so the demo works without internet -->
+  <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- js/layout.js adds the sidebar before this and the date and data buttons to the header -->
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <h1>Events</h1>
+        <p>See the seats in each event and choose one to register for</p>
+      </div>
+    </header>
+
+    <main>
+      <section aria-label="Available events">
+        <div id="eventCards" class="row g-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Order matters: each file uses the ones above it -->
+  <script src="js/data.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages/events.js"></script>
+</body>
+</html>
