@@ -2,6 +2,7 @@
 const Registration = require("../models/Registration");
 const Student = require("../models/Student");
 const Event = require("../models/Event");
+const { STATUS } = require("../config/constants");
 const { sendSuccess } = require("../utils/respond");
 const service = require("../services/registrationService");
 
@@ -19,15 +20,20 @@ async function getRegistrations(req, res) {
 
   const registrations = await Registration.find(filter).sort({ registeredAt: 1, _id: 1 });
 
-  // Add each student's name and the event name
+  // Add each student's name, and each waiting student's place in the queue
   const students = await Student.find({ studentId: { $in: registrations.map(r => r.studentId) }, isDeleted: false });
   const nameOf = Object.fromEntries(students.map(s => [s.studentId, s.name]));
   const eventName = Object.fromEntries(liveEvents.map(e => [e.eventId, e.name]));
 
+  const queues = {}; // eventId -> ids of Waiting registrations in order
+  const allWaiting = await Registration.find({ status: STATUS.WAITING, isActive: true }).sort({ registeredAt: 1, _id: 1 });
+  allWaiting.forEach(r => { (queues[r.eventId] ||= []).push(String(r._id)); });
+
   const data = registrations.map(r => ({
     ...r.toObject(),
     name: nameOf[r.studentId] || "",
-    eventName: eventName[r.eventId] || r.eventId
+    eventName: eventName[r.eventId] || r.eventId,
+    waitingPosition: r.status === STATUS.WAITING ? queues[r.eventId].indexOf(String(r._id)) + 1 : null
   }));
 
   sendSuccess(res, 200, data);
@@ -35,11 +41,12 @@ async function getRegistrations(req, res) {
 
 // POST /registrations
 async function createRegistration(req, res) {
-  const { registration, student, event } = await service.registerStudent(req.body);
+  const { registration, student, event, waitingPosition } = await service.registerStudent(req.body);
   sendSuccess(res, 201, {
     ...registration.toObject(),
     name: student.name,
-    eventName: event.name
+    eventName: event.name,
+    waitingPosition
   });
 }
 

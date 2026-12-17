@@ -10,10 +10,12 @@ const Registration = require("../src/models/Registration");
 const AuditLog = require("../src/models/AuditLog");
 const IdempotencyKey = require("../src/models/IdempotencyKey");
 
+const DATE = process.env.EVENT_DATE || "2026-12-23"; // all events are on the same day
+
 const events = [
-  { eventId: "E101", name: "Hackathon", venue: "Main Auditorium", maxSeats: 3 },
-  { eventId: "E102", name: "AI Workshop", venue: "Seminar Hall", maxSeats: 2 },
-  { eventId: "E103", name: "Web Development", venue: "Computer Lab 1", maxSeats: 4 }
+  { eventId: "E101", name: "Hackathon", venue: "Main Auditorium", date: DATE, startTime: "10:00", endTime: "13:00", maxSeats: 3 },
+  { eventId: "E102", name: "AI Workshop", venue: "Seminar Hall", date: DATE, startTime: "12:00", endTime: "14:00", maxSeats: 2 },
+  { eventId: "E103", name: "Web Development", venue: "Computer Lab 1", date: DATE, startTime: "14:00", endTime: "16:00", maxSeats: 4 }
 ];
 
 const students = [

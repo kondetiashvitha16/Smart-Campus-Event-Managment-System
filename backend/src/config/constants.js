@@ -5,7 +5,8 @@ const DEPARTMENTS = ["CSE", "ECE", "CSM", "IT", "EEE", "MECH", "CIVIL"];
 const STATUS = {
   CONFIRMED: "Confirmed",
   WAITING: "Waiting",
-  CANCELLED: "Cancelled"
+  CANCELLED: "Cancelled",
+  REJECTED: "Rejected"
 };
 
 module.exports = { DEPARTMENTS, STATUS };

@@ -1,9 +1,10 @@
 // registrationService.js: the business rules of the project.
-// Seats, department limits, the waiting list and promotion all live here.
+// Seats, time clashes, department limits, the waiting list and promotion all live here.
 const Event = require("../models/Event");
 const Student = require("../models/Student");
 const Registration = require("../models/Registration");
 const { STATUS } = require("../config/constants");
+const { eventsOverlap } = require("../utils/time");
 const { badRequest, notFound, conflict } = require("../utils/AppError");
 const { logAudit } = require("./auditService");
 
@@ -28,6 +29,20 @@ async function releaseSeat(eventId) {
 async function hasFreeSeat(eventId) {
   const event = await Event.findOne({ eventId, isDeleted: false });
   return event.confirmedCount < event.maxSeats;
+}
+
+// ---------- Time clash ----------
+
+// Returns the student's Confirmed event that overlaps this event, or null.
+// Only Confirmed counts: a student may WAIT for an event that clashes.
+async function findClash(studentId, event) {
+  const confirmed = await Registration.find({
+    studentId, status: STATUS.CONFIRMED, isActive: true, eventId: { $ne: event.eventId }
+  });
+  if (confirmed.length === 0) return null;
+
+  const otherEvents = await Event.find({ eventId: { $in: confirmed.map(r => r.eventId) }, isDeleted: false });
+  return otherEvents.find(other => eventsOverlap(other, event)) || null;
 }
 
 // ---------- Department limit (Phase 1 surprise change, off unless set) ----------
@@ -92,12 +107,24 @@ async function registerStudent(input) {
     }
   }
 
-  // 3. A free seat means Confirmed, otherwise the waiting list
-  const status = (await claimSeat(eventId)) ? STATUS.CONFIRMED : STATUS.WAITING;
+  // 3. Seat or waiting list, with the time-clash rule
+  const clash = await findClash(studentId, event);
+  let status;
+
+  if (clash) {
+    if (await hasFreeSeat(eventId)) {
+      // A seat is free but taking it would clash: reject, and record why
+      await saveRegistration({ studentId, eventId, dept: student.dept, status: STATUS.REJECTED, reason: "time clash" });
+      throw conflict("TIME_CLASH", `${student.name} already has ${clash.eventId} at this time`);
+    }
+    status = STATUS.WAITING; // full anyway: waiting for a clashing event is allowed
+  } else {
+    status = (await claimSeat(eventId)) ? STATUS.CONFIRMED : STATUS.WAITING;
+  }
 
   try {
     const registration = await saveRegistration({ studentId, eventId, dept: student.dept, status });
-    return { registration, student, event };
+    return { registration, student, event, waitingPosition: await getWaitingPosition(registration) };
   } catch (error) {
     if (status === STATUS.CONFIRMED) await releaseSeat(eventId); // give the seat back
     if (error.code === 11000) throw conflict("DUPLICATE", `${student.name} is already registered for ${eventId}`);
@@ -105,10 +132,19 @@ async function registerStudent(input) {
   }
 }
 
-async function saveRegistration({ studentId, eventId, dept, status }) {
-  const registration = await Registration.create({ studentId, eventId, dept, status, isActive: true });
+async function saveRegistration({ studentId, eventId, dept, status, reason = "" }) {
+  const isActive = status === STATUS.CONFIRMED || status === STATUS.WAITING;
+  const registration = await Registration.create({ studentId, eventId, dept, status, isActive, reason });
   await logAudit("registrations", registration._id, "CREATE", null, registration);
   return registration;
+}
+
+// Place in the queue: 1 = next in line. Order is registeredAt, then _id.
+async function getWaitingPosition(registration) {
+  if (registration.status !== STATUS.WAITING) return null;
+  const waiting = await Registration.find({ eventId: registration.eventId, status: STATUS.WAITING, isActive: true })
+    .sort({ registeredAt: 1, _id: 1 }).select("_id");
+  return waiting.findIndex(r => r._id.equals(registration._id)) + 1;
 }
 
 // ---------- Cancel and promote ----------
@@ -124,7 +160,7 @@ async function cancelRegistration(id) {
   if (!before) {
     const exists = await Registration.exists({ _id: id });
     if (!exists) throw notFound(`Registration ${id} not found`);
-    throw conflict("ALREADY_CANCELLED", "This registration is already cancelled");
+    throw conflict("ALREADY_CANCELLED", "This registration is already cancelled or was rejected");
   }
 
   const after = await Registration.findById(id);
@@ -140,7 +176,7 @@ async function cancelRegistration(id) {
 }
 
 // Fills free seats from the waiting list, first come first served.
-// A student who would break a department limit is SKIPPED
+// A student who would get a time clash or break a department limit is SKIPPED
 // but stays on the waiting list in the same place.
 async function promoteWaitingStudents(eventId) {
   const event = await Event.findOne({ eventId, isDeleted: false });
@@ -157,7 +193,7 @@ async function promoteWaitingStudents(eventId) {
     const limit = getDeptLimit(event, reg.dept);
     const confirmedInDept = limit === Infinity ? 0
       : await Registration.countDocuments({ eventId, dept: reg.dept, status: STATUS.CONFIRMED, isActive: true });
-    if (confirmedInDept >= limit) {
+    if (confirmedInDept >= limit || await findClash(reg.studentId, event)) {
       skipped.push(reg.studentId);
       continue;
     }
@@ -178,4 +214,4 @@ async function promoteWaitingStudents(eventId) {
   return { promoted, skipped };
 }
 
-module.exports = { registerStudent, cancelRegistration, promoteWaitingStudents };
+module.exports = { registerStudent, cancelRegistration, promoteWaitingStudents, getWaitingPosition };
