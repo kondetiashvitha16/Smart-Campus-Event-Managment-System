@@ -1,0 +1,591 @@
+{
+  "info": {
+    "name": "Smart Campus Event Management - Phase 2",
+    "description": "Run npm run seed first. Then run the folder '1. PDF sample steps' in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "rahulRegistrationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. PDF sample steps (run in order after npm run seed)",
+      "description": "",
+      "item": [
+        {
+          "name": "1. Arjun registers for E102 (409 TIME_CLASH)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"103\",\n  \"name\": \"Arjun\",\n  \"eventId\": \"E102\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "2. Sneha registers for E102 (Confirmed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"104\",\n  \"name\": \"Sneha\",\n  \"eventId\": \"E102\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "3. Meena registers for E101 (Waiting #2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"106\",\n  \"name\": \"Meena\",\n  \"dept\": \"ECE\",\n  \"email\": \"meena@college.edu\",\n  \"eventId\": \"E101\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "4a. Find Rahul's E101 registration id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations?studentId=101&eventId=E101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ],
+              "query": [
+                {
+                  "key": "studentId",
+                  "value": "101"
+                },
+                {
+                  "key": "eventId",
+                  "value": "E101"
+                }
+              ]
+            },
+            "description": "Saves the id in the rahulRegistrationId variable for the next request"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows = pm.response.json().data;",
+                  "const r = rows.find(x => x.studentId === '101' && x.eventId === 'E101' && x.isActive);",
+                  "if (r) pm.collectionVariables.set('rahulRegistrationId', r._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4b. Rahul cancels E101 (Sneha skipped, Meena promoted)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations/{{rahulRegistrationId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations",
+                "{{rahulRegistrationId}}",
+                "cancel"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "5. Rahul registers for E103 (Confirmed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"101\",\n  \"name\": \"Rahul\",\n  \"eventId\": \"E103\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Report: confirmed and waiting by event and department",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "events"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Events CRUD",
+      "description": "",
+      "item": [
+        {
+          "name": "Get all events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get one event",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/E101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "E101"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"E104\",\n  \"name\": \"Cloud Workshop\",\n  \"venue\": \"Lab 2\",\n  \"date\": \"2026-12-23\",\n  \"startTime\": \"16:00\",\n  \"endTime\": \"17:00\",\n  \"maxSeats\": 2\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Update event (more seats)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/E104",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "E104"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"maxSeats\": 3\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Delete event (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/E104",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "E104"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Registrations",
+      "description": "",
+      "item": [
+        {
+          "name": "Get all registrations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Filter: Hackathon, CSE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations?eventId=E101&dept=CSE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "E101"
+                },
+                {
+                  "key": "dept",
+                  "value": "CSE"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Search by student ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations?studentId=104",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ],
+              "query": [
+                {
+                  "key": "studentId",
+                  "value": "104"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Register (new student)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"107\",\n  \"name\": \"Ravi\",\n  \"dept\": \"IT\",\n  \"email\": \"ravi@college.edu\",\n  \"eventId\": \"E103\"\n}"
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Hard rules and errors",
+      "description": "",
+      "item": [
+        {
+          "name": "Idempotency: send this TWICE (same key, 1 record)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "demo-key-1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"108\",\n  \"name\": \"Lakshmi\",\n  \"dept\": \"EEE\",\n  \"email\": \"lakshmi@college.edu\",\n  \"eventId\": \"E103\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Audit trail for Rahul's registration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditlogs?recordId={{rahulRegistrationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditlogs"
+              ],
+              "query": [
+                {
+                  "key": "recordId",
+                  "value": "{{rahulRegistrationId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Migration: import Phase 1 LocalStorage data (run twice: no duplicates)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registrations\": [\n    {\n      \"studentId\": \"109\",\n      \"name\": \"Divya\",\n      \"dept\": \"CSM\",\n      \"email\": \"divya@college.edu\",\n      \"eventId\": \"E103\",\n      \"status\": \"Confirmed\",\n      \"registeredAt\": \"2026-12-08T04:00:00.000Z\"\n    }\n  ]\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Error 400: bad data",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"12a\",\n  \"name\": \"X1\",\n  \"dept\": \"CSE\",\n  \"email\": \"bad\",\n  \"eventId\": \"E103\"\n}"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Error 404: wrong event id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/E999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "E999"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Error 404: wrong registration id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/registrations/000000000000000000000000/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations",
+                "000000000000000000000000",
+                "cancel"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Error 409: duplicate registration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"102\",\n  \"name\": \"Priya\",\n  \"eventId\": \"E101\"\n}"
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}
