@@ -32,7 +32,7 @@ function progressBar({ name, occupancy }) {
     </div>`;
 }
 
-// Status words exactly as the PDF shows them
+// The words shown in each status badge
 function statusText(reg) {
   if (reg.status === CONFIRMED) return reg.promoted ? "Promoted to Confirmed" : "Confirmed";
   if (reg.status === WAITING) return `Waiting #${reg.waitingPosition}`;

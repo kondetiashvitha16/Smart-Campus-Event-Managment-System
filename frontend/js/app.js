@@ -11,13 +11,13 @@ async function startPage() {
   }
 }
 
-// ---------- Migration from Phase 1 (hard rule 6) ----------
-// Reads the old LocalStorage data once and sends it to POST /import.
+// ---------- Import registrations saved in this browser ----------
+// Reads the LocalStorage data of the earlier browser-only version once and sends it to POST /import.
 // The server skips anything it already has, so pressing it twice is safe.
 
 $("#importBtn")?.addEventListener("click", async () => {
-  const yes = await askConfirm("Import Phase 1 data?",
-    "Registrations saved in this browser by Phase 1 will be copied into the database.", "Import");
+  const yes = await askConfirm("Import saved registrations?",
+    "Registrations saved in this browser will be added. Any that are already there are skipped.", "Import");
   if (!yes) return;
 
   try {

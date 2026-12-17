@@ -7,5 +7,5 @@ const WAITING = "Waiting";
 const CANCELLED = "Cancelled";
 const REJECTED = "Rejected";
 
-// The Phase 1 LocalStorage key, read once for migration
+// LocalStorage key used by the earlier browser-only version, read once for importing
 const PHASE1_STORAGE_KEY = "smartCampusEvents";

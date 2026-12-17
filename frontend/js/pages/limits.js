@@ -1,4 +1,4 @@
-// limits.js: department-wise limits (Phase 1 surprise change), saved with PATCH /events/:eventId
+// limits.js: department-wise limits, saved with PATCH /events/:eventId
 
 let events = [];
 

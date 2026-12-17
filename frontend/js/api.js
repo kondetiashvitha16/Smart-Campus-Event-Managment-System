@@ -19,14 +19,14 @@ async function apiRequest(method, path, body) {
     options.body = JSON.stringify(body);
   }
   // A fresh key for each POST: if the network retries the same request,
-  // the server creates the record only once (hard rule 2)
+  // the server creates the record only once
   if (method === "POST") options.headers["Idempotency-Key"] = crypto.randomUUID();
 
   let response;
   try {
     response = await fetch(API_BASE + path, options);
   } catch (error) {
-    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Is it running? (npm start)");
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again.");
   }
 
   const json = await response.json();

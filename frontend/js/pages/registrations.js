@@ -35,7 +35,7 @@ async function renderPage() {
   const [rows, report] = await Promise.all([api.get(`/registrations${filterQuery()}`), api.get("/reports/events")]);
   rows.forEach(r => { nameOf[r.studentId] = r.name; });
 
-  // The 3 cards from the PDF: Confirmed (E101) / Waiting (E101) / Total events
+  // 3 cards: Confirmed and Waiting for the chosen event, and Total events
   const chosen = eventId ? report.events.filter(e => e.eventId === eventId) : report.events;
   const label = eventId || "all";
   renderCards("#eventSummary", [

@@ -36,7 +36,7 @@ async function renderPage() {
           </div>
         </article>
       </div>`;
-  }).join("") || `<div class="col-12"><div class="panel empty-state"><strong>No events</strong>Add one below, or run npm run seed.</div></div>`;
+  }).join("") || `<div class="col-12"><div class="panel empty-state"><strong>No events yet</strong>Add the first one below.</div></div>`;
 }
 
 // ---------- Add or edit ----------
@@ -110,7 +110,7 @@ $("#eventCards").addEventListener("click", async e => {
 
   if (deleteBtn) {
     const id = deleteBtn.dataset.delete;
-    if (!(await askConfirm(`Delete ${id}?`, "The event is hidden from the app but kept in the database.", "Delete event"))) return;
+    if (!(await askConfirm(`Delete ${id}?`, "The event will be removed from the app. Its history is kept.", "Delete event"))) return;
     try {
       await api.delete(`/events/${id}`);
       showToast(`${id} deleted.`);

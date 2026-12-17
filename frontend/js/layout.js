@@ -25,11 +25,11 @@ function renderLayout() {
       <nav id="sideNav" class="side-nav" aria-label="Pages">${links}</nav>
     </aside>`);
 
-  // Migration button: shown only when this browser still has Phase 1 data
+  // Import button: shown only when this browser still has registrations saved by the earlier version
   if (localStorage.getItem(PHASE1_STORAGE_KEY)) {
     $(".page-header").insertAdjacentHTML("beforeend", `
       <div class="header-actions single">
-        <button id="importBtn" type="button" class="btn btn-outline-primary">Import Phase 1 data</button>
+        <button id="importBtn" type="button" class="btn btn-outline-primary">Import saved registrations</button>
       </div>`);
   }
 
