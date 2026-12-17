@@ -1,25 +1,30 @@
-// limits.js: department-wise limits (the surprise change)
+// limits.js: department-wise limits (Phase 1 surprise change), saved with PATCH /events/:eventId
 
-fillSelect("#limitEvent", "", EVENT_OPTIONS);
+let events = [];
 
-function renderPage() {
-  const eventId = $("#limitEvent").value;
-  $("#limitRows").innerHTML = DEPARTMENTS.map(dept => {
-    const limit = getDeptLimit(eventId, dept);
-    const used = countDept(getActive(), eventId, dept);
-    return `
-      <div>
-        <label for="limit-${dept}" class="form-label">${dept}</label>
-        <input id="limit-${dept}" data-dept="${dept}" type="number" min="1" step="1" class="form-control" placeholder="No limit" value="${limit === Infinity ? "" : limit}">
-        <small class="text-secondary">${used} registered</small>
-      </div>`;
-  }).join("");
+async function renderPage() {
+  const chosen = $("#limitEvent").value;
+  events = await api.get("/events");
+  fillSelect("#limitEvent", "", eventOptions(events));
+  if (chosen) $("#limitEvent").value = chosen;
+  renderLimits();
 }
 
-$("#limitEvent").addEventListener("change", renderPage);
+function renderLimits() {
+  const event = events.find(e => e.eventId === $("#limitEvent").value);
+  if (!event) return;
+  $("#limitRows").innerHTML = DEPARTMENTS.map(dept => `
+    <div>
+      <label for="limit-${dept}" class="form-label">${dept}</label>
+      <input id="limit-${dept}" data-dept="${dept}" type="number" min="1" step="1" class="form-control"
+        placeholder="No limit" value="${event.deptLimits?.[dept] ?? ""}">
+    </div>`).join("");
+}
 
-$("#limitForm").addEventListener("submit", event => {
-  event.preventDefault();
+$("#limitEvent").addEventListener("change", renderLimits);
+
+$("#limitForm").addEventListener("submit", async e => {
+  e.preventDefault();
   const eventId = $("#limitEvent").value;
   const limits = {};
   let allValid = true;
@@ -38,9 +43,13 @@ $("#limitForm").addEventListener("submit", event => {
     return;
   }
 
-  const promoted = setDeptLimits(eventId, limits);
-  saveAndRender();
-  showToast(`Limits saved for ${getEvent(eventId).name}.${promotedText(promoted)}`);
+  try {
+    const result = await api.patch(`/events/${eventId}`, { deptLimits: limits });
+    showToast(`Limits saved for ${eventId}.` + (result.promoted.length ? ` Promoted: ${result.promoted.join(", ")}.` : ""));
+    await renderPage();
+  } catch (error) {
+    showError(error);
+  }
 });
 
 startPage();

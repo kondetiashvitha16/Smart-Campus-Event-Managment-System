@@ -328,3 +328,10 @@ a.btn { display: flex; justify-content: center; align-items: center; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Phase 2 additions ---------- */
+.header-actions.single { grid-template-columns: auto; }
+.event-time { margin: 0; font-weight: 600; }
+.data-table td small { display: block; color: #566173; }
+.data-table td small.d-inline { display: inline !important; }
+.form-hint:empty { display: none; }

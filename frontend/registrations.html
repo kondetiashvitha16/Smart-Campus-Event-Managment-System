@@ -4,13 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Registrations | Smart Campus Event Management</title>
-  <!-- Bootstrap 5 is saved in the project, so the demo works without internet -->
   <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-  <!-- js/layout.js adds the sidebar before this and the date and data buttons to the header -->
+  <!-- js/layout.js adds the sidebar, the messages area and the confirm dialog -->
   <div class="page">
     <header class="page-header">
       <div>
@@ -20,7 +18,6 @@
     </header>
 
     <main>
-      <!-- These totals follow the Event filter -->
       <section aria-label="Totals for the chosen event">
         <div id="eventSummary" class="summary-grid three"></div>
       </section>
@@ -33,7 +30,7 @@
         <div id="filters" class="filter-grid">
           <div>
             <label for="searchId" class="form-label">Student ID</label>
-            <input id="searchId" type="search" class="form-control" placeholder="Search by ID">
+            <input id="searchId" type="search" inputmode="numeric" class="form-control" placeholder="Search by ID">
           </div>
           <div>
             <label for="filterEvent" class="form-label">Event</label>
@@ -51,21 +48,19 @@
         </div>
         <table class="table data-table stack-lg">
           <thead>
-            <tr>
-              <th>ID</th><th>Student</th><th>Dept</th><th>Event</th><th>Email</th><th>Status</th><th>Registered</th><th>Action</th>
-            </tr>
+            <tr><th>ID</th><th>Student</th><th>Dept</th><th>Event</th><th>Status</th><th>Registered</th><th>Action</th></tr>
           </thead>
           <tbody id="registrationRows"></tbody>
         </table>
-        <div id="emptyState" class="empty-state"></div>
+        <div id="emptyState" class="empty-state" hidden></div>
       </section>
     </main>
   </div>
 
   <!-- Order matters: each file uses the ones above it -->
   <script src="js/data.js"></script>
-  <script src="js/logic.js"></script>
-  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/validate.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/app.js"></script>

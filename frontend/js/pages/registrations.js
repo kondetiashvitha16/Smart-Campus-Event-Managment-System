@@ -1,116 +1,96 @@
-// registrations.js: search, filter and cancel registrations
+// registrations.js: list with search and filters (GET /registrations), and Cancel (PATCH .../cancel)
 
-fillSelect("#filterEvent", "All events", EVENT_OPTIONS);
-fillSelect("#filterDept", "All departments", DEPT_OPTIONS);
-fillSelect("#filterStatus", "All statuses", STATUS_OPTIONS);
+let eventsLoaded = false;
+let nameOf = {}; // studentId -> name, for the cancel message
 
-// ---------- Show the table ----------
+function formatDate(isoText) {
+  return new Date(isoText).toLocaleString("en-IN", {
+    day: "numeric", month: "short", hour: "numeric", minute: "2-digit"
+  });
+}
 
-function getFilters() {
-  return {
-    searchId: $("#searchId").value.trim(),
+// Builds "?eventId=E101&dept=CSE" from the filters; the SERVER does the filtering
+function filterQuery() {
+  const params = new URLSearchParams();
+  const values = {
+    studentId: $("#searchId").value.trim(),
     eventId: $("#filterEvent").value,
     dept: $("#filterDept").value,
     status: $("#filterStatus").value
   };
+  Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
+  return params.toString() ? `?${params}` : "";
 }
 
-// The words shown in the status badge
-function getStatusText(reg) {
-  if (reg.status === WAITING) return "Waiting List";
-  return reg.promoted && reg.status === CONFIRMED ? "Promoted to Confirmed" : reg.status;
-}
+async function renderPage() {
+  if (!eventsLoaded) {
+    const events = await api.get("/events");
+    fillSelect("#filterEvent", "All events", eventOptions(events));
+    fillSelect("#filterDept", "All departments", DEPT_OPTIONS);
+    fillSelect("#filterStatus", "All statuses", STATUS_OPTIONS);
+    eventsLoaded = true;
+  }
 
-// Extra line under the badge: the student's place in the queue
-function getStatusNote(reg) {
-  if (reg.status !== WAITING) return "";
+  const eventId = $("#filterEvent").value;
+  const [rows, report] = await Promise.all([api.get(`/registrations${filterQuery()}`), api.get("/reports/events")]);
+  rows.forEach(r => { nameOf[r.studentId] = r.name; });
 
-  const position = getByStatus(reg.eventId, WAITING).indexOf(reg) + 1;
-  return canBePromoted(reg) ? `Number ${position} in line` : `Number ${position}, held by ${reg.dept} limit`;
-}
-
-function formatDate(isoText) {
-  return new Date(isoText).toLocaleString("en-IN", {
-    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"
-  });
-}
-
-// Totals for the event chosen in the filter, or for all events
-function renderEventSummary(eventId) {
-  const chosen = filterRegistrations(state.registrations, { eventId });
-  const count = status => chosen.filter(reg => reg.status === status).length;
-  const label = eventId || "all events";
-
+  // The 3 cards from the PDF: Confirmed (E101) / Waiting (E101) / Total events
+  const chosen = eventId ? report.events.filter(e => e.eventId === eventId) : report.events;
+  const label = eventId || "all";
   renderCards("#eventSummary", [
-    [`Confirmed (${label})`, count(CONFIRMED), "is-confirmed"],
-    [`Waiting (${label})`, count(WAITING), "is-waiting"],
-    ["Total events", EVENTS.length, ""]
+    [`Confirmed (${label})`, chosen.reduce((sum, e) => sum + e.confirmed, 0), "is-confirmed"],
+    [`Waiting (${label})`, chosen.reduce((sum, e) => sum + e.waiting, 0), "is-waiting"],
+    ["Total events", report.totals.events, ""]
   ]);
-  $("#tableTitle").textContent = eventId ? `${getEvent(eventId).name} – ${eventId}` : "All registrations";
-}
+  $("#tableTitle").textContent = eventId ? `${chosen[0]?.name || eventId} – ${eventId}` : "All registrations";
 
-function renderPage() {
-  const { searchId, ...filters } = getFilters();
-  renderEventSummary(filters.eventId);
-  const visible = filterRegistrations(searchByStudentId(state.registrations, searchId), filters);
-
-  // data-label is shown by the CSS when the table becomes cards on small screens
-  $("#registrationRows").innerHTML = visible.map(reg => `
+  $("#registrationRows").innerHTML = rows.map(reg => `
     <tr>
-      <td data-label="ID">${reg.studentId}</td>
-      <td data-label="Student"><strong>${reg.name}</strong></td>
-      <td data-label="Dept">${reg.dept}</td>
-      <td data-label="Event">${getEvent(reg.eventId).name}</td>
-      <td data-label="Email" class="break">${reg.email}</td>
-      <td data-label="Status"><div><span class="status-badge ${reg.status.toLowerCase()}">${getStatusText(reg)}</span><small>${getStatusNote(reg)}</small></div></td>
+      <td data-label="ID">${esc(reg.studentId)}</td>
+      <td data-label="Student"><strong>${esc(reg.name)}</strong></td>
+      <td data-label="Dept">${esc(reg.dept)}</td>
+      <td data-label="Event">${esc(reg.eventName)} (${esc(reg.eventId)})</td>
+      <td data-label="Status">${statusBadge(reg)}</td>
       <td data-label="Registered">${formatDate(reg.registeredAt)}</td>
-      <td data-label="Action">${reg.status === CANCELLED
-        ? `<span class="text-secondary">None</span>`
-        : `<button type="button" class="btn btn-sm btn-outline-danger" data-cancel="${reg.id}" aria-label="Cancel ${reg.name}">Cancel</button>`}</td>
+      <td data-label="Action">${reg.isActive
+        ? `<button type="button" class="btn btn-sm btn-outline-danger" data-cancel="${esc(reg._id)}" data-name="${esc(reg.name)}" data-event="${esc(reg.eventId)}">Cancel</button>`
+        : `<span class="text-secondary">None</span>`}</td>
     </tr>`).join("");
 
-  const total = state.registrations.length;
-  $("#resultCount").textContent = total ? `Showing ${visible.length} of ${total}` : "";
-  $("#registrations table").hidden = visible.length === 0;
-  $("#emptyState").hidden = visible.length > 0;
-  $("#emptyState").innerHTML = total === 0
-    ? "<strong>No registrations yet</strong>Add one on the <a href=\"register.html\">Register student</a> page, or load the sample data."
-    : "<strong>No matching registrations</strong>Change the search or clear the filters.";
+  $("#resultCount").textContent = `${rows.length} shown`;
+  $("#registrations table").hidden = rows.length === 0;
+  $("#emptyState").hidden = rows.length > 0;
+  $("#emptyState").innerHTML = "<strong>No matching registrations</strong>Change the search or clear the filters.";
 }
 
-// ---------- Search and filters ----------
-
-$("#filters").addEventListener("input", renderPage);
-
-function resetPage() {
-  document.querySelectorAll("#filters input, #filters select").forEach(field => { field.value = ""; });
-}
+// Filters: ask the server again whenever one changes
+$("#filters").addEventListener("input", startPage);
 
 $("#clearFiltersBtn").addEventListener("click", () => {
-  resetPage();
-  renderPage();
+  document.querySelectorAll("#filters input, #filters select").forEach(field => { field.value = ""; });
+  startPage();
 });
 
-// ---------- Cancel a registration ----------
-
-// Event delegation: one listener handles every Cancel button,
-// including buttons that are created later
-$("#registrationRows").addEventListener("click", async event => {
-  const button = event.target.closest("[data-cancel]");
+// Cancel: one listener for every Cancel button (event delegation)
+$("#registrationRows").addEventListener("click", async e => {
+  const button = e.target.closest("[data-cancel]");
   if (!button) return;
 
-  const id = Number(button.dataset.cancel);
-  const reg = state.registrations.find(r => r.id === id);
-  const yes = await askConfirm(
-    "Cancel this registration?",
-    `${reg.name} will lose the ${reg.status.toLowerCase()} place in ${getEvent(reg.eventId).name}.`,
-    "Cancel registration"
-  );
-  if (!yes) return;
+  const { name, event } = button.dataset;
+  if (!(await askConfirm("Cancel this registration?", `${name} will lose the place in ${event}.`, "Cancel registration"))) return;
 
-  const { cancelled, promoted } = cancelRegistration(id);
-  saveAndRender();
-  showToast(`${cancelled.name}'s registration is cancelled.${promotedText(promoted)}`);
+  try {
+    const result = await api.patch(`/registrations/${button.dataset.cancel}/cancel`);
+    const who = id => `${nameOf[id] || "Student"} (${id})`;
+    let text = `${name}'s registration for ${event} is cancelled.`;
+    if (result.skipped.length) text += ` Skipped, still waiting: ${result.skipped.map(who).join(", ")}.`;
+    if (result.promoted) text += ` Promoted to Confirmed: ${who(result.promoted)}.`;
+    showToast(text);
+    await renderPage();
+  } catch (error) {
+    showError(error);
+  }
 });
 
 startPage();

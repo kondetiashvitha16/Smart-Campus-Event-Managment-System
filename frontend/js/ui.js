@@ -1,45 +1,59 @@
-// ui.js: small display helpers that more than one page uses
+// ui.js: display helpers that more than one page uses
 
 const $ = selector => document.querySelector(selector);
 
-// Choices for the dropdowns, as [value, text] pairs
-const EVENT_OPTIONS = EVENTS.map(({ id, name }) => [id, `${name} (${id})`]);
+// Makes text safe to put inside innerHTML
+const esc = text => String(text ?? "").replace(/[&<>"']/g, ch =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[ch]);
+
 const DEPT_OPTIONS = DEPARTMENTS.map(dept => [dept, dept]);
-const STATUS_OPTIONS = [[CONFIRMED, "Confirmed"], [WAITING, "Waiting List"], [CANCELLED, "Cancelled"]];
+const STATUS_OPTIONS = [[CONFIRMED, "Confirmed"], [WAITING, "Waiting"], [CANCELLED, "Cancelled"], [REJECTED, "Rejected"]];
+const eventOptions = events => events.map(e => [e.eventId, `${e.name} (${e.eventId}, ${e.startTime}–${e.endTime})`]);
 
 function fillSelect(selector, firstOption, options) {
   const first = firstOption ? `<option value="">${firstOption}</option>` : "";
   $(selector).innerHTML = first +
-    options.map(([value, text]) => `<option value="${value}">${text}</option>`).join("");
+    options.map(([value, text]) => `<option value="${esc(value)}">${esc(text)}</option>`).join("");
 }
 
-// Number cards, used on the Dashboard and Registrations pages
+// Number cards: [label, number, style]
 function renderCards(selector, cards) {
   $(selector).innerHTML = cards.map(([label, number, style]) => `
     <div class="panel summary-card ${style}">
-      <span>${label}</span>
+      <span>${esc(label)}</span>
       <strong>${number}</strong>
     </div>`).join("");
 }
 
 function progressBar({ name, occupancy }) {
   return `
-    <div class="progress" role="progressbar" aria-label="${name} occupancy" aria-valuenow="${occupancy}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress" role="progressbar" aria-label="${esc(name)} occupancy" aria-valuenow="${occupancy}" aria-valuemin="0" aria-valuemax="100">
       <div class="progress-bar ${occupancy === 100 ? "full" : ""}" style="width: ${occupancy}%"></div>
     </div>`;
 }
 
-// The statistics table, used on the Dashboard and Register pages
-function renderStats() {
-  $("#statsRows").innerHTML = EVENTS.map(getEventStats).map(stats => `
+// Status words exactly as the PDF shows them
+function statusText(reg) {
+  if (reg.status === CONFIRMED) return reg.promoted ? "Promoted to Confirmed" : "Confirmed";
+  if (reg.status === WAITING) return `Waiting #${reg.waitingPosition}`;
+  if (reg.status === REJECTED) return `Rejected: ${reg.reason || "not allowed"}`;
+  return reg.status;
+}
+
+function statusBadge(reg) {
+  const style = { Confirmed: "confirmed", Waiting: "waiting" }[reg.status] || "cancelled";
+  return `<span class="status-badge ${style}">${esc(statusText(reg))}</span>`;
+}
+
+// The event-wise statistics table, from GET /reports/events
+function renderStats(report) {
+  $("#statsRows").innerHTML = report.events.map(e => `
     <tr>
-      <td data-label="Event"><strong>${stats.name}</strong></td>
-      <td data-label="Seats">${stats.maxSeats}</td>
-      <td data-label="Confirmed">${stats.confirmed}</td>
-      <td data-label="Waiting">${stats.waiting}</td>
-      <td data-label="Cancelled">${stats.cancelled}</td>
-      <td data-label="Available">${stats.available}</td>
-      <td data-label="Occupancy"><div class="occupancy-cell">${progressBar(stats)}<span>${stats.occupancy}%</span></div></td>
+      <td data-label="Event"><strong>${esc(e.name)} (${esc(e.eventId)})</strong><small>${esc(e.startTime)}–${esc(e.endTime)}</small></td>
+      <td data-label="Confirmed / seats">${e.confirmed} / ${e.maxSeats}</td>
+      <td data-label="Waiting">${e.waiting}</td>
+      <td data-label="Cancelled">${e.cancelled}</td>
+      <td data-label="Filled"><div class="occupancy-cell">${progressBar(e)}<span>${e.occupancy}%</span></div></td>
     </tr>`).join("");
 }
 
@@ -50,7 +64,12 @@ function showToast(message, type = "success") {
   toast.className = `toast-message ${type}`;
   toast.textContent = message;
   $("#toasts").append(toast);
-  setTimeout(() => toast.remove(), 5000);
+  setTimeout(() => toast.remove(), 6000);
+}
+
+// Shows an API error as a red message: "Arjun already has E101 at this time"
+function showError(error) {
+  showToast(error.message, "error");
 }
 
 // Opens the dialog and gives back true only if the user presses the red button
@@ -59,7 +78,7 @@ function askConfirm(title, text, yesText) {
   $("#confirmTitle").textContent = title;
   $("#confirmText").textContent = text;
   $("#confirmYes").textContent = yesText;
-  dialog.returnValue = "no"; // pressing Esc counts as "no"
+  dialog.returnValue = "no";
   dialog.showModal();
 
   return new Promise(resolve => {

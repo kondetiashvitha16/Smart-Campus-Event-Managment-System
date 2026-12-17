@@ -1,75 +1,49 @@
-// register.js: the registration form
+// register.js: the registration form. Sends POST /registrations and shows the answer.
 
-fillSelect("#eventId", "Choose an event", EVENT_OPTIONS);
 fillSelect("#dept", "Choose a department", DEPT_OPTIONS);
 
-// register.html?event=E101 opens the form with that event already chosen
-const chosenEvent = new URLSearchParams(location.search).get("event");
-if (getEvent(chosenEvent)) $("#eventId").value = chosenEvent;
+async function renderPage() {
+  const [events, report] = await Promise.all([api.get("/events"), api.get("/reports/events")]);
 
-function showFormErrors(errors) {
-  $("#registerForm").querySelectorAll(".form-control, .form-select").forEach(field => {
-    const message = errors[field.name] || "";
-    field.classList.toggle("is-invalid", message !== "");
-    $(`#${field.name}Error`).textContent = message;
-  });
-  $("#registerForm .is-invalid")?.focus();
+  const chosen = $("#eventId").value || new URLSearchParams(location.search).get("event");
+  fillSelect("#eventId", "Choose an event", eventOptions(events));
+  if (events.some(e => e.eventId === chosen)) $("#eventId").value = chosen;
+
+  renderStats(report);
 }
 
-// Shows what will happen for the chosen event and department
-function renderFormHint() {
-  const eventId = $("#eventId").value;
-  const dept = $("#dept").value;
-  const hint = $("#formHint");
-  hint.className = "form-hint";
-  hint.textContent = "";
-  if (!eventId) return;
-
-  const { name } = getEvent(eventId);
-  if (dept && isDeptLimitReached(eventId, dept)) {
-    hint.classList.add("cancelled");
-    hint.textContent = `${dept} has used all ${getDeptLimit(eventId, dept)} of its places in ${name}.`;
-  } else if (getAvailableSeats(eventId) === 0) {
-    hint.classList.add("waiting");
-    hint.textContent = `${name} is full. The student will join the waiting list.`;
-  } else {
-    hint.classList.add("confirmed");
-    hint.textContent = `${name} has ${getAvailableSeats(eventId)} of ${getEvent(eventId).maxSeats} seats available.`;
-  }
+function showResult(text, style) {
+  $("#result").className = `form-hint ${style}`;
+  $("#result").textContent = text;
 }
 
-function renderPage() {
-  renderFormHint();
-  renderStats();
-}
+$("#registerForm").addEventListener("submit", async e => {
+  e.preventDefault(); // stop the page reloading
+  const form = e.target;
 
-function resetPage() {
-  $("#registerForm").reset();
-  showFormErrors({});
-}
-
-$("#registerForm").addEventListener("submit", event => {
-  event.preventDefault(); // stop the browser from reloading the page
-  const form = event.target;
-
-  // Read every field by its name and remove extra spaces
   const student = {};
   new FormData(form).forEach((value, name) => { student[name] = value.trim(); });
 
-  const result = registerStudent(student);
-  showFormErrors(result.errors);
-  showToast(result.message, result.ok ? "success" : "error");
+  const errors = validateRegistration(student);
+  showFormErrors(form, errors);
+  if (Object.keys(errors).length) return;
 
-  if (result.ok) {
+  try {
+    const reg = await api.post("/registrations", student);
+    const text = reg.status === CONFIRMED
+      ? `${reg.name} is confirmed for ${reg.eventName}.`
+      : `${reg.eventName} is full. ${reg.name} is waiting, number ${reg.waitingPosition} in line.`;
+    showResult(text, reg.status === CONFIRMED ? "confirmed" : "waiting");
+    showToast(text);
     form.reset();
-    saveAndRender();
+  } catch (error) {
+    // e.g. 409 TIME_CLASH: "Arjun already has E101 at this time"
+    showResult(`${error.code}: ${error.message}`, "cancelled");
+    showError(error);
   }
+  await renderPage();
 });
 
-// Remove a field's error as soon as the user starts correcting it
-$("#registerForm").addEventListener("input", event => {
-  event.target.classList.remove("is-invalid");
-  renderFormHint();
-});
+$("#registerForm").addEventListener("input", e => e.target.classList.remove("is-invalid"));
 
 startPage();

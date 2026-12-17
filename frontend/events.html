@@ -4,18 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Events | Smart Campus Event Management</title>
-  <!-- Bootstrap 5 is saved in the project, so the demo works without internet -->
   <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-  <!-- js/layout.js adds the sidebar before this and the date and data buttons to the header -->
+  <!-- js/layout.js adds the sidebar, the messages area and the confirm dialog -->
   <div class="page">
     <header class="page-header">
       <div>
         <h1>Events</h1>
-        <p>See the seats in each event and choose one to register for</p>
+        <p>Seats and times of each event, and adding or changing events</p>
       </div>
     </header>
 
@@ -23,13 +21,58 @@
       <section aria-label="Available events">
         <div id="eventCards" class="row g-3"></div>
       </section>
+
+      <section class="panel" id="eventFormPanel">
+        <h2 id="eventFormTitle">Add an event</h2>
+        <form id="eventForm" novalidate>
+          <div class="row g-3">
+            <div class="col-md-4 col-xl-2">
+              <label for="eventId" class="form-label">Event ID</label>
+              <input id="eventId" name="eventId" class="form-control" placeholder="E104" autocomplete="off">
+              <div id="eventIdError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-8 col-xl-4">
+              <label for="name" class="form-label">Name</label>
+              <input id="name" name="name" class="form-control" placeholder="Cloud Workshop" autocomplete="off">
+              <div id="nameError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+              <label for="venue" class="form-label">Venue</label>
+              <input id="venue" name="venue" class="form-control" placeholder="Seminar Hall" autocomplete="off">
+            </div>
+            <div class="col-md-6 col-xl-3">
+              <label for="date" class="form-label">Date</label>
+              <input id="date" name="date" type="date" class="form-control">
+            </div>
+            <div class="col-4 col-xl-2">
+              <label for="startTime" class="form-label">Starts</label>
+              <input id="startTime" name="startTime" type="time" class="form-control">
+              <div id="startTimeError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-4 col-xl-2">
+              <label for="endTime" class="form-label">Ends</label>
+              <input id="endTime" name="endTime" type="time" class="form-control">
+              <div id="endTimeError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-4 col-xl-2">
+              <label for="maxSeats" class="form-label">Seats</label>
+              <input id="maxSeats" name="maxSeats" type="number" min="1" step="1" class="form-control">
+              <div id="maxSeatsError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-xl-6 d-flex gap-2 align-items-end">
+              <button type="submit" id="eventSubmit" class="btn btn-primary">Add event</button>
+              <button type="button" id="eventCancelEdit" class="btn btn-outline-secondary" hidden>Stop editing</button>
+            </div>
+          </div>
+        </form>
+      </section>
     </main>
   </div>
 
   <!-- Order matters: each file uses the ones above it -->
   <script src="js/data.js"></script>
-  <script src="js/logic.js"></script>
-  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/validate.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/app.js"></script>

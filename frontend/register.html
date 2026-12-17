@@ -1,124 +1,79 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Register student | Smart Campus Event Management</title>
-    <!-- Bootstrap 5 is saved in the project, so the demo works without internet -->
-    <link rel="stylesheet" href="bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="css/style.css" />
-  </head>
-  <body>
-    <!-- js/layout.js adds the sidebar before this and the date and data buttons to the header -->
-    <div class="page">
-      <header class="page-header">
-        <div>
-          <h1>Register student</h1>
-          <p>Add a student to an event or its waiting list</p>
-        </div>
-      </header>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register student | Smart Campus Event Management</title>
+  <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- js/layout.js adds the sidebar, the messages area and the confirm dialog -->
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <h1>Register student</h1>
+        <p>Add a student to an event or its waiting list</p>
+      </div>
+    </header>
 
-      <main>
-        <section id="register" class="panel">
-          <h2>Student details</h2>
-          <form id="registerForm" novalidate>
-            <div class="row g-3">
-              <div class="col-md-6 col-xl-4">
-                <label for="studentId" class="form-label">Student ID</label>
-                <input
-                  id="studentId"
-                  name="studentId"
-                  inputmode="numeric"
-                  class="form-control"
-                  placeholder="e.g. 106"
-                  autocomplete="off"
-                  aria-describedby="studentIdError"
-                />
-                <div id="studentIdError" class="invalid-feedback"></div>
-              </div>
-              <div class="col-md-6 col-xl-4">
-                <label for="name" class="form-label">Student name</label>
-                <input
-                  id="name"
-                  name="name"
-                  class="form-control"
-                  placeholder="e.g. Meena"
-                  autocomplete="off"
-                  aria-describedby="nameError"
-                />
-                <div id="nameError" class="invalid-feedback"></div>
-              </div>
-              <div class="col-md-6 col-xl-4">
-                <label for="email" class="form-label">Email</label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  class="form-control"
-                  placeholder="e.g. meena@college.edu"
-                  autocomplete="off"
-                  aria-describedby="emailError"
-                />
-                <div id="emailError" class="invalid-feedback"></div>
-              </div>
-              <div class="col-md-6 col-xl-4">
-                <label for="dept" class="form-label">Department</label>
-                <select
-                  id="dept"
-                  name="dept"
-                  class="form-select"
-                  aria-describedby="deptError"
-                ></select>
-                <div id="deptError" class="invalid-feedback"></div>
-              </div>
-              <div class="col-md-6 col-xl-4">
-                <label for="eventId" class="form-label">Event</label>
-                <select
-                  id="eventId"
-                  name="eventId"
-                  class="form-select"
-                  aria-describedby="eventIdError"
-                ></select>
-                <div id="eventIdError" class="invalid-feedback"></div>
-              </div>
-              <div class="col-md-6 col-xl-4 button-cell">
-                <button type="submit" class="btn btn-primary w-100">
-                  Register student
-                </button>
-              </div>
+    <main>
+      <section class="panel">
+        <h2>Student details</h2>
+        <form id="registerForm" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+              <label for="studentId" class="form-label">Student ID</label>
+              <input id="studentId" name="studentId" inputmode="numeric" class="form-control" placeholder="e.g. 106" autocomplete="off" aria-describedby="studentIdError">
+              <div id="studentIdError" class="invalid-feedback"></div>
             </div>
-            <!-- Tells the user what will happen before they submit -->
-            <p id="formHint" class="form-hint" aria-live="polite"></p>
-          </form>
-        </section>
+            <div class="col-md-6 col-xl-4">
+              <label for="name" class="form-label">Student name</label>
+              <input id="name" name="name" class="form-control" placeholder="e.g. Meena" autocomplete="off" aria-describedby="nameError">
+              <div id="nameError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <label for="email" class="form-label">Email</label>
+              <input id="email" name="email" type="email" class="form-control" placeholder="e.g. meena@college.edu" autocomplete="off" aria-describedby="emailError">
+              <div id="emailError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <label for="dept" class="form-label">Department</label>
+              <select id="dept" name="dept" class="form-select" aria-describedby="deptError"></select>
+              <div id="deptError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <label for="eventId" class="form-label">Event</label>
+              <select id="eventId" name="eventId" class="form-select" aria-describedby="eventIdError"></select>
+              <div id="eventIdError" class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-6 col-xl-4 button-cell">
+              <button type="submit" class="btn btn-primary w-100">Register student</button>
+            </div>
+          </div>
+        </form>
+        <div id="result" class="form-hint" aria-live="polite"></div>
+      </section>
 
-        <section id="statistics" class="panel">
-          <h2>Seats right now</h2>
-          <table class="table data-table stack-md">
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>Seats</th>
-                <th>Confirmed</th>
-                <th>Waiting</th>
-                <th>Cancelled</th>
-                <th>Available</th>
-                <th>Occupancy</th>
-              </tr>
-            </thead>
-            <tbody id="statsRows"></tbody>
-          </table>
-        </section>
-      </main>
-    </div>
+      <section class="panel">
+        <h2>Seats right now</h2>
+        <table class="table data-table stack-md">
+          <thead>
+            <tr><th>Event</th><th>Confirmed / seats</th><th>Waiting</th><th>Cancelled</th><th>Filled</th></tr>
+          </thead>
+          <tbody id="statsRows"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
 
-    <!-- Order matters: each file uses the ones above it -->
-    <script src="js/data.js"></script>
-    <script src="js/logic.js"></script>
-    <script src="js/storage.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/layout.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/pages/register.js"></script>
-  </body>
+  <!-- Order matters: each file uses the ones above it -->
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/validate.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages/register.js"></script>
+</body>
 </html>
