@@ -25,4 +25,7 @@ registrationSchema.index(
   { unique: true, partialFilterExpression: { isActive: true }, name: "unique_active_student_event" }
 );
 
+// Query index: "all Waiting students of E101" is the most frequent query (hard rule 7)
+registrationSchema.index({ eventId: 1, status: 1 }, { name: "event_status" });
+
 module.exports = mongoose.model("Registration", registrationSchema);

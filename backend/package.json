@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "same-time-test": "node scripts/sameTimeTest.js",
+    "explain": "node scripts/explain.js",
+    "check": "node scripts/checkScenario.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
