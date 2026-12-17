@@ -7,6 +7,8 @@ const connectDB = require("../src/config/db");
 const Event = require("../src/models/Event");
 const Student = require("../src/models/Student");
 const Registration = require("../src/models/Registration");
+const AuditLog = require("../src/models/AuditLog");
+const IdempotencyKey = require("../src/models/IdempotencyKey");
 
 const events = [
   { eventId: "E101", name: "Hackathon", venue: "Main Auditorium", maxSeats: 3 },
@@ -35,7 +37,7 @@ async function seed() {
   await connectDB();
 
   // 1. Empty every collection
-  for (const Model of [Event, Student, Registration]) {
+  for (const Model of [Event, Student, Registration, AuditLog, IdempotencyKey]) {
     await Model.deleteMany({});
     await Model.syncIndexes(); // make sure the unique and query indexes exist
   }

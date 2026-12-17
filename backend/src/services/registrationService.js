@@ -5,10 +5,13 @@ const Student = require("../models/Student");
 const Registration = require("../models/Registration");
 const { STATUS } = require("../config/constants");
 const { badRequest, notFound, conflict } = require("../utils/AppError");
+const { logAudit } = require("./auditService");
 
 // ---------- Seats (hard rule 1: no double booking) ----------
 
 // Takes one seat ONLY IF one is free, in a single atomic database step.
+// MongoDB checks "confirmedCount < maxSeats" and adds 1 together, so when 10
+// requests arrive at once for the last seat, exactly one of them gets it.
 async function claimSeat(eventId) {
   const event = await Event.findOneAndUpdate(
     { eventId, isDeleted: false, $expr: { $lt: ["$confirmedCount", "$maxSeats"] } },
@@ -40,6 +43,7 @@ async function getOrCreateStudent({ studentId, name, dept, email }) {
   const existing = await Student.findOne({ studentId, isDeleted: false });
 
   if (existing) {
+    // The same ID can't belong to two different people
     if (name && existing.name.toLowerCase() !== name.trim().toLowerCase()) {
       throw conflict("DUPLICATE", `Student ID ${studentId} already belongs to ${existing.name}`);
     }
@@ -49,7 +53,15 @@ async function getOrCreateStudent({ studentId, name, dept, email }) {
   if (!name || !dept || !email) {
     throw badRequest(`Student ${studentId} is new, so name, dept and email are required`);
   }
-  return Student.create({ studentId, name, dept, email });
+  try {
+    const student = await Student.create({ studentId, name, dept, email });
+    await logAudit("students", student._id, "CREATE", null, student);
+    return student;
+  } catch (error) {
+    // Two requests created the same new student at the same moment: use the one that won
+    if (error.code === 11000) return Student.findOne({ studentId, isDeleted: false });
+    throw error;
+  }
 }
 
 // ---------- Register ----------
@@ -84,12 +96,19 @@ async function registerStudent(input) {
   const status = (await claimSeat(eventId)) ? STATUS.CONFIRMED : STATUS.WAITING;
 
   try {
-    const registration = await Registration.create({ studentId, eventId, dept: student.dept, status, isActive: true });
+    const registration = await saveRegistration({ studentId, eventId, dept: student.dept, status });
     return { registration, student, event };
   } catch (error) {
     if (status === STATUS.CONFIRMED) await releaseSeat(eventId); // give the seat back
+    if (error.code === 11000) throw conflict("DUPLICATE", `${student.name} is already registered for ${eventId}`);
     throw error;
   }
+}
+
+async function saveRegistration({ studentId, eventId, dept, status }) {
+  const registration = await Registration.create({ studentId, eventId, dept, status, isActive: true });
+  await logAudit("registrations", registration._id, "CREATE", null, registration);
+  return registration;
 }
 
 // ---------- Cancel and promote ----------
@@ -108,6 +127,9 @@ async function cancelRegistration(id) {
     throw conflict("ALREADY_CANCELLED", "This registration is already cancelled");
   }
 
+  const after = await Registration.findById(id);
+  await logAudit("registrations", id, "UPDATE", before, after);
+
   let result = { promoted: [], skipped: [] };
   if (before.status === STATUS.CONFIRMED) {
     await releaseSeat(before.eventId); // only a confirmed student frees a seat
@@ -118,6 +140,8 @@ async function cancelRegistration(id) {
 }
 
 // Fills free seats from the waiting list, first come first served.
+// A student who would break a department limit is SKIPPED
+// but stays on the waiting list in the same place.
 async function promoteWaitingStudents(eventId) {
   const event = await Event.findOne({ eventId, isDeleted: false });
   const promoted = [];
@@ -138,15 +162,16 @@ async function promoteWaitingStudents(eventId) {
       continue;
     }
 
-    if (!(await claimSeat(eventId))) break;
+    if (!(await claimSeat(eventId))) break; // someone else took the seat meanwhile
 
     const updated = await Registration.findOneAndUpdate(
       { _id: reg._id, status: STATUS.WAITING, isActive: true },
       { $set: { status: STATUS.CONFIRMED, promoted: true } },
       { returnDocument: "after" }
     );
-    if (!updated) { await releaseSeat(eventId); continue; }
+    if (!updated) { await releaseSeat(eventId); continue; } // they cancelled meanwhile
 
+    await logAudit("registrations", reg._id, "UPDATE", reg, updated);
     promoted.push(reg.studentId);
   }
 

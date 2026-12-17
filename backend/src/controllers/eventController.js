@@ -3,6 +3,7 @@ const Event = require("../models/Event");
 const Registration = require("../models/Registration");
 const { sendSuccess } = require("../utils/respond");
 const { badRequest, notFound, conflict } = require("../utils/AppError");
+const { logAudit } = require("../services/auditService");
 const { promoteWaitingStudents } = require("../services/registrationService");
 
 const EDITABLE = ["name", "venue", "date", "startTime", "endTime", "maxSeats", "deptLimits"];
@@ -39,12 +40,14 @@ async function createEvent(req, res) {
   if (exists) throw conflict("DUPLICATE", `Event ${req.body.eventId} already exists`);
 
   const event = await Event.create({ eventId: req.body.eventId, ...pickEditable(req.body) });
+  await logAudit("events", event._id, "CREATE", null, event);
   sendSuccess(res, 201, event);
 }
 
 // PATCH /events/:eventId
 async function updateEvent(req, res) {
   const event = await findEventOr404(req.params.eventId);
+  const before = event.toObject();
   const changes = pickEditable(req.body);
 
   if (changes.maxSeats !== undefined && changes.maxSeats < event.confirmedCount) {
@@ -53,6 +56,7 @@ async function updateEvent(req, res) {
 
   event.set(changes);
   await event.save(); // runs the schema validation
+  await logAudit("events", event._id, "UPDATE", before, event);
 
   // More seats or a higher department limit may let waiting students in
   const { promoted } = await promoteWaitingStudents(event.eventId);
@@ -68,8 +72,10 @@ async function deleteEvent(req, res) {
     throw conflict("EVENT_IN_USE", `${event.eventId} has ${active} active registrations. Cancel them first`);
   }
 
+  const before = event.toObject();
   event.isDeleted = true;
   await event.save();
+  await logAudit("events", event._id, "DELETE", before, event);
   sendSuccess(res, 200, { deleted: event.eventId });
 }
 
